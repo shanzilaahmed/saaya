@@ -582,7 +582,7 @@ function CheckoutSummary({ items, products, totals, formatPrice, promo, setPromo
       </div>
       {promoApplied && (
         <div className="promo-applied">
-          {Icon.check} {promoApplied} applied · 10% off
+          {Icon.check} {promoApplied.code} applied · {promoApplied.percent}% off
         </div>
       )}
 
@@ -714,7 +714,7 @@ function CheckoutPage({ items, products, navigate, formatPrice, clearCart }) {
   /* Use city shipping when available (step 4+), otherwise country shipping (step 3),
      no shipping in summary until country picked (always picked: default PK). */
   const shipping = cityShip || countryShip;
-  const discount = promoApplied ? Math.round(subtotal * 0.1) : 0;
+  const discount = promoApplied ? Math.round(subtotal * (promoApplied.percent / 100)) : 0;
   const total = subtotal + shipping.amount - discount;
   const deposit = Math.round(total * 0.3);
   const totals = {
@@ -752,12 +752,22 @@ function CheckoutPage({ items, products, navigate, formatPrice, clearCart }) {
     };
   });
 
+  /* Promo codes — match brand_brief.md.
+     Keep SAAYA10 (legacy) as a 10% alias. */
+  const PROMO_CODES = {
+    SAYA10: 10,
+    SAYA20: 20,
+    SAYA50: 50,
+    SAAYA10: 10,
+  };
   const applyPromo = () => {
     const code = promo.trim().toUpperCase();
-    if (code === 'SAAYA10' && !promoApplied) {
-      setPromoApplied('SAAYA10');
-      log('order.promo', `${code} applied · 10% off`, { code, percent: 10 });
-    } else if (code) {
+    if (!code) return;
+    const pct = PROMO_CODES[code];
+    if (pct && !promoApplied) {
+      setPromoApplied({ code, percent: pct });
+      log('order.promo', `${code} applied · ${pct}% off`, { code, percent: pct });
+    } else if (!pct) {
       log('order.promo_invalid', `Tried ${code} — not recognised`, { code });
     }
   };
