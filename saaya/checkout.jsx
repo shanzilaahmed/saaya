@@ -611,9 +611,9 @@ function CheckoutPage({ items, products, navigate, formatPrice, clearCart }) {
   const [step, setStep] = cUseState(1);
   const [customizations, setCustomizations] = cUseState({});
   const [contact, setContact] = cUseState({
-    firstName: 'Zara', lastName: 'Hussain',
-    email: 'zara@gmail.com',
-    phoneCC: '+92', phone: '300 1234567',
+    firstName: 'Shanzila', lastName: 'Ahmed',
+    email: 'sohazur@reachllm.com',
+    phoneCC: '+1', phone: '650 248 7860',
     optIn: true,
   });
   const [address, setAddress] = cUseState({
@@ -637,6 +637,10 @@ function CheckoutPage({ items, products, navigate, formatPrice, clearCart }) {
   const lastInteractionRef = cUseRef(Date.now());
   const stepEnteredAtRef = cUseRef(Date.now());
   const completedRef = cUseRef(false);
+  const sessionStartedAtRef = cUseRef(Date.now());
+  /* snapshotRef: kept fresh every render so the (mount-only) abandonment
+     handler can read live cart/contact/address state at fire time. */
+  const snapshotRef = cUseRef({});
 
   /* ─── Mount: log entry + bind abandonment handlers ─── */
   cUseEffect(() => {
@@ -656,9 +660,12 @@ function CheckoutPage({ items, products, navigate, formatPrice, clearCart }) {
       const n = stepRef.current;
       const timeOnStep = Math.round((Date.now() - stepEnteredAtRef.current) / 1000);
       const idleFor = Math.round((Date.now() - lastInteractionRef.current) / 1000);
+      const totalSession = Math.round((Date.now() - sessionStartedAtRef.current) / 1000);
       log('session.abandoned', `Left on step ${n} · ${STEP_LABELS[n] || ''} · ${timeOnStep}s on step · idle ${idleFor}s · reason: ${reason}`, {
         step: n, stepName: STEP_LABELS[n] || null,
-        secondsOnStep: timeOnStep, secondsIdle: idleFor, reason,
+        secondsOnStep: timeOnStep, secondsIdle: idleFor, secondsTotal: totalSession,
+        reason,
+        snapshot: snapshotRef.current,
       });
     };
 
@@ -714,6 +721,36 @@ function CheckoutPage({ items, products, navigate, formatPrice, clearCart }) {
     subtotal, shipping, discount, total, deposit,
     isFinal: !!cityShip,  /* whether shipping is final (city set) or estimate */
   };
+
+  /* Keep a live snapshot of cart + contact + address + totals so the
+     mount-only abandonment handler can read fresh state at fire time. */
+  cUseEffect(() => {
+    snapshotRef.current = {
+      items: items.map(it => {
+        const p = products.find(x => x.id === it.productId);
+        return {
+          productId: it.productId,
+          key: it.key,
+          qty: it.qty,
+          name: p?.name || 'Unknown piece',
+          price: p?.price || 0,
+          collection: p?.collection || null,
+          type: p?.type || null,
+          customization: customizations[it.key] || null,
+        };
+      }),
+      subtotal,
+      shipping: { amount: shipping.amount, name: shipping.name, days: shipping.days, isFinal: !!cityShip },
+      discount,
+      promoApplied,
+      total,
+      deposit,
+      contact: { ...contact },
+      address: { ...address },
+      payment,
+      customizations: { ...customizations },
+    };
+  });
 
   const applyPromo = () => {
     const code = promo.trim().toUpperCase();

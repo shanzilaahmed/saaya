@@ -28,5 +28,21 @@
 <script type="text/babel" src="saaya/checkout.jsx"></script>
 <script type="text/babel" src="saaya/main.jsx"></script>
 
+<!-- ── Lasso integration ───────────────────────────────────────
+     Configure the Lasso FastAPI endpoint. Override per-deploy via
+     a build step or by editing this block. Locally the FastAPI
+     runs at http://localhost:8000; for the Netlify-deployed site
+     to reach a local FastAPI, expose it via ngrok and paste the
+     `https://….ngrok-free.app/api/abandon` URL here.
+-->
+<script>
+  // ngrok tunnel → Shanzila's local FastAPI strategy-service.
+  // If running locally too, override before this loads:
+  //   <script>window.LASSO_ENDPOINT='http://localhost:8000/api/abandon';</script>
+  window.LASSO_ENDPOINT = 'https://drinking-kilogram-passably.ngrok-free.dev/api/abandon';
+  window.LASSO_DEBUG = true;
+</script>
+<script src="saaya/lasso-bridge.js"></script>
+
 </body>
 </html>
